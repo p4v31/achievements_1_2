@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "method": "exhaustive instruction-path upper bound",
+  "conditional_branches": "both outcomes, conservative",
+  "isr_tail_upper_bound_cycles": 149,
+  "compare_to_isr_return_upper_bound_cycles": 217,
+  "character_slot_cycles": 256,
+  "minimum_service_margin_cycles": 39,
+  "main_max_instruction_cycles": 4,
+  "timer_stop_during_commands": false,
+  "period_domain": "HH00, 01 <= HH <= 7F",
+  "minimum_formula": "2 * (L1 + L2 + 6) * 256, L includes CRLF",
+  "minimum_ping_pong_periods": [
+    4608,
+    4608
+  ],
+  "minimum_ping_pong_sum": 9216,
+  "source_sha256": "1a5c2c22c8cf930249647201ad63f7f6a06a65d8939c0f224fa140b2309828bc",
+  "hardware_tested": false
+}

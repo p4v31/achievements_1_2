@@ -1,0 +1,16 @@
+{
+  "tests": 13,
+  "passed": true,
+  "failures": 0,
+  "errors": 0,
+  "database": "PostgreSQL",
+  "application_processes": 2,
+  "proxy_processes": 2,
+  "invalid_input_cases": 15,
+  "business_errors_verified_in": "stdout",
+  "stderr_separate": true,
+  "concurrent_duplicate_requests": 20,
+  "duplicate_burst_rounds": 4,
+  "total_duplicate_requests": 80,
+  "neighbor_pairs": 10
+}

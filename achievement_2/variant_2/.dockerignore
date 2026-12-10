@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!requirements.txt
+!application.py
+!repository.py
+!webserver.py

@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: achievement-2
+  namespace: student-02
+spec:
+  rules:
+    - host: achievement-2.student-02.test
+      http:
+        paths:
+          - path: /health
+            pathType: Exact
+            backend:
+              service:
+                name: achievement-2
+                port:
+                  name: http
+          - path: /increment
+            pathType: Exact
+            backend:
+              service:
+                name: achievement-2
+                port:
+                  name: http

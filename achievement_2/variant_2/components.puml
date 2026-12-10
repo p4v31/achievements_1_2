@@ -1,0 +1,25 @@
+@startuml
+skinparam defaultFontName "Arial"
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam componentStyle uml2
+top to bottom direction
+component "Клиент\nclient.py" as C
+component "Веб-сервер\nwebserver.py\nотдельный процесс" as W
+package "Сервер приложений: отдельный процесс" {
+ component "HTTP-обработчик\napplication.py" as A
+ component "NumberRepository\nrepository.py" as R
+}
+database "Сервер PostgreSQL\nотдельный процесс" as D
+artifact "stdout\nошибки + request_id" as L
+C <--> W : HTTP POST /increment\nJSON-запрос / JSON-ответ
+W <--> A : HTTP\nпересылка запроса / ответа
+A --> R : обработать n
+R <--> D : TCP / SQL\nтранзакция + FOR UPDATE
+A --> L : DUPLICATE_NUMBER\nPREDECESSOR_OF_PROCESSED
+note bottom of D
+number_state: первый исход числа
+request_history: корректные обращения
+processing_guard: блокировка писателей
+end note
+@enduml

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: achievement-2
+  namespace: student-02
+spec:
+  selector:
+    app: achievement-2
+  # The node's VPN address: kube-proxy accepts port 80 on it and forwards
+  # the traffic to the pod, so the service is reachable as
+  # http://172.16.2.41/increment without an ingress host.
+  externalIPs:
+    - 172.16.2.41
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

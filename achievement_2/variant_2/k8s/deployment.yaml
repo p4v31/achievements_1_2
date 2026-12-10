@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: achievement-2
+  namespace: student-02
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: achievement-2
+  template:
+    metadata:
+      labels:
+        app: achievement-2
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: pavelb
+      initContainers:
+        - name: postgres
+          image: postgres:17-alpine
+          restartPolicy: Always
+          startupProbe:
+            exec:
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "student"]
+            periodSeconds: 2
+            failureThreshold: 60
+          env:
+            - name: POSTGRES_USER
+              value: student
+            - name: POSTGRES_DB
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: achievement-2-db
+                  key: password
+          volumeMounts:
+            - name: database
+              mountPath: /var/lib/postgresql/data
+      containers:
+        - name: proxy
+          image: docker.io/p4v31b/achievement-2:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            timeoutSeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+        - name: application
+          image: docker.io/p4v31b/achievement-2:latest
+          imagePullPolicy: Always
+          command: ["python", "application.py", "--init-db"]
+          env:
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USER
+              value: student
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: achievement-2-db
+                  key: password
+      volumes:
+        - name: database
+          hostPath:
+            path: /var/lib/student-02/achievement-2-postgres
+            type: DirectoryOrCreate

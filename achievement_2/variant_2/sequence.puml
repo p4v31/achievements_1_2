@@ -1,0 +1,51 @@
+@startuml
+skinparam defaultFontName "Arial"
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam sequenceMessageAlign center
+skinparam maxMessageSize 170
+hide footbox
+autonumber
+actor "Клиент" as C
+participant "Веб-сервер" as W
+participant "Приложение" as A
+participant "NumberRepository" as R
+database "PostgreSQL" as D
+participant "stdout" as L
+C -> W : POST /increment\n{"number": n}
+W -> A : переслать HTTP-запрос
+A -> A : проверить JSON, тип, 0 <= n <= N
+alt неверный ввод
+ A -> L : INVALID_INPUT + request_id
+ A --> W : 400 + error
+else корректный ввод
+ A -> R : process(n, request_id)
+ R -> D : BEGIN: READ COMMITTED\nSELECT guard FOR UPDATE
+ note right of D : Все писатели получают\nодну блокировку до чтения
+ R -> D : проверить number_state[n]
+ alt n уже поступало
+  R -> R : DUPLICATE_NUMBER
+ else n поступило впервые
+  R -> D : проверить accepted для n+1
+  alt n+1 успешно обработано
+   R -> R : PREDECESSOR_OF_PROCESSED
+  else n+1 не обработано успешно
+   R -> R : OK
+  end
+  R -> D : INSERT number_state(n, accepted)
+ end
+ R -> D : INSERT request_history\nCOMMIT
+ R --> A : исход
+ alt OK
+  A --> W : 200, result = n+1
+ else бизнес-отказ
+  A -> L : error + n + request_id
+  A --> W : 409, error
+ end
+end
+W --> C : переслать статус и JSON
+note over R,D
+При сбое БД: ROLLBACK; приложение пишет ошибку в stdout и отвечает 503.
+Веб-сервер отвечает 502, если приложение недоступно.
+end note
+@enduml

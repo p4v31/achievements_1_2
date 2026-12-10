@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "database": "PostgreSQL",
+  "business_errors_in_launcher_stdout": true,
+  "history_survives_full_stack_restart": true,
+  "all_three_ports_closed_after_sigterm": true,
+  "rounds": [
+    {
+      "round": 1,
+      "inputs": [
+        5,
+        5,
+        4,
+        6
+      ],
+      "statuses": [
+        200,
+        409,
+        409,
+        200
+      ]
+    },
+    {
+      "round": 2,
+      "inputs": [
+        5,
+        4,
+        6,
+        7
+      ],
+      "statuses": [
+        409,
+        409,
+        409,
+        200
+      ]
+    }
+  ]
+}

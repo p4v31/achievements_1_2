@@ -1,0 +1,447 @@
+{
+  "passed": true,
+  "commands_tested": 41,
+  "complete_lines": 2106,
+  "uart_writes": 16584,
+  "udr_grid_jitter_cycles": 0,
+  "compare_to_udr_cycles": {
+    "minimum": 60,
+    "maximum": 63,
+    "target": 64,
+    "tolerance": 4
+  },
+  "minimum_ping_pong_period_sum": 9216,
+  "stable_minimum_periods": {
+    "1": {
+      "target": 4608,
+      "minimum": 4608,
+      "maximum": 4608
+    },
+    "2": {
+      "target": 4608,
+      "minimum": 4608,
+      "maximum": 4608
+    }
+  },
+  "udr_ready_checks": 16584,
+  "timer_stop_observations": 0,
+  "udre_violations": 0,
+  "max_isr_cycles": 193,
+  "compare_interrupts": 17695,
+  "timing_fault": 0,
+  "hardware_tested": false,
+  "timing_observation": "UDR writes in simavr, not physical TX pin",
+  "rx_byte_spacing_cycles": 320,
+  "cases": [
+    {
+      "command": "?",
+      "reply": "!OK",
+      "state": [
+        16384,
+        24576,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "T1 2000",
+      "reply": "!OK",
+      "state": [
+        8192,
+        24576,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "T2 4000",
+      "reply": "!OK",
+      "state": [
+        8192,
+        16384,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "T1 2100",
+      "reply": "!ERR",
+      "state": [
+        8192,
+        16384,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "T1 2001",
+      "reply": "!ERR",
+      "state": [
+        8192,
+        16384,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "T1 0000",
+      "reply": "!ERR",
+      "state": [
+        8192,
+        16384,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "T2 8000",
+      "reply": "!ERR",
+      "state": [
+        8192,
+        16384,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "S1 hello",
+      "reply": "!OK",
+      "state": [
+        8192,
+        16384,
+        5,
+        4
+      ]
+    },
+    {
+      "command": "S1 1234567890123456",
+      "reply": "!OK",
+      "state": [
+        8192,
+        16384,
+        16,
+        4
+      ]
+    },
+    {
+      "command": "S2 1234567890123456",
+      "reply": "!ERR",
+      "state": [
+        8192,
+        16384,
+        16,
+        4
+      ]
+    },
+    {
+      "command": "P 3000 6000",
+      "reply": "!OK",
+      "state": [
+        12288,
+        24576,
+        16,
+        4
+      ]
+    },
+    {
+      "command": "S2 abcdefghijklmnop",
+      "reply": "!OK",
+      "state": [
+        12288,
+        24576,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "T1 2F00",
+      "reply": "!ERR",
+      "state": [
+        12288,
+        24576,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "S1 ",
+      "reply": "!OK",
+      "state": [
+        12288,
+        24576,
+        0,
+        16
+      ]
+    },
+    {
+      "command": "S2 ",
+      "reply": "!OK",
+      "state": [
+        12288,
+        24576,
+        0,
+        0
+      ]
+    },
+    {
+      "command": "P 0A00 0A00",
+      "reply": "!OK",
+      "state": [
+        2560,
+        2560,
+        0,
+        0
+      ]
+    },
+    {
+      "command": "S1 ping",
+      "reply": "!ERR",
+      "state": [
+        2560,
+        2560,
+        0,
+        0
+      ]
+    },
+    {
+      "command": "P 1200 1200",
+      "reply": "!OK",
+      "state": [
+        4608,
+        4608,
+        0,
+        0
+      ]
+    },
+    {
+      "command": "S1 ping",
+      "reply": "!OK",
+      "state": [
+        4608,
+        4608,
+        4,
+        0
+      ]
+    },
+    {
+      "command": "S2 pong",
+      "reply": "!OK",
+      "state": [
+        4608,
+        4608,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "R",
+      "reply": "!OK",
+      "state": [
+        4608,
+        4608,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "?",
+      "reply": "!OK",
+      "state": [
+        4608,
+        4608,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "P 1100 1100",
+      "reply": "!ERR",
+      "state": [
+        4608,
+        4608,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "P 1200 1300",
+      "reply": "!ERR",
+      "state": [
+        4608,
+        4608,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "P 7F00 7F00",
+      "reply": "!OK",
+      "state": [
+        32512,
+        32512,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "S1 1234567890123456",
+      "reply": "!OK",
+      "state": [
+        32512,
+        32512,
+        16,
+        4
+      ]
+    },
+    {
+      "command": "S2 abcdefghijklmnop",
+      "reply": "!OK",
+      "state": [
+        32512,
+        32512,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "P 2A00 2A00",
+      "reply": "!OK",
+      "state": [
+        10752,
+        10752,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "P 2900 2900",
+      "reply": "!ERR",
+      "state": [
+        10752,
+        10752,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "T1 7F00",
+      "reply": "!ERR",
+      "state": [
+        10752,
+        10752,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "X",
+      "reply": "!ERR",
+      "state": [
+        10752,
+        10752,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "T1 GGGG",
+      "reply": "!ERR",
+      "state": [
+        10752,
+        10752,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "P 3000,6000",
+      "reply": "!ERR",
+      "state": [
+        10752,
+        10752,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "S1 !OK",
+      "reply": "!ERR",
+      "state": [
+        10752,
+        10752,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "S1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reply": "!ERR",
+      "state": [
+        10752,
+        10752,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "?",
+      "reply": "!OK",
+      "state": [
+        10752,
+        10752,
+        16,
+        16
+      ]
+    },
+    {
+      "command": "S1 ping",
+      "reply": "!OK",
+      "state": [
+        10752,
+        10752,
+        4,
+        16
+      ]
+    },
+    {
+      "command": "S2 pong",
+      "reply": "!OK",
+      "state": [
+        10752,
+        10752,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "P 1200 1200",
+      "reply": "!OK",
+      "state": [
+        4608,
+        4608,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "R",
+      "reply": "!OK",
+      "state": [
+        4608,
+        4608,
+        4,
+        4
+      ]
+    },
+    {
+      "command": "?",
+      "reply": "!OK",
+      "state": [
+        4608,
+        4608,
+        4,
+        4
+      ]
+    }
+  ]
+}
