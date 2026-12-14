@@ -2,6 +2,7 @@
 import argparse
 import http.client
 import os
+import resource
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit
 class NumbersHTTPServer(ThreadingHTTPServer):
@@ -10,6 +11,13 @@ class NumbersHTTPServer(ThreadingHTTPServer):
 
 # The application queues requests for the database; wait longer than that queue.
 UPSTREAM_TIMEOUT=65
+
+def raise_open_file_limit(target=65536):
+    # Containers start with a soft limit of 1024 open files, and every request here
+    # holds two of them: the client socket and the socket to the application.
+    soft,hard=resource.getrlimit(resource.RLIMIT_NOFILE)
+    want=target if hard==resource.RLIM_INFINITY else min(hard,target)
+    if soft<want: resource.setrlimit(resource.RLIMIT_NOFILE,(want,hard))
 
 class Proxy(BaseHTTPRequestHandler):
     server_version='NumbersWeb/1.0'
@@ -50,7 +58,8 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--host',default=os.getenv('WEB_HOST','127.0.0.1'))
     parser.add_argument('--port',type=int,default=int(os.getenv('WEB_PORT','8080')))
     parser.add_argument('--upstream',default=os.getenv('UPSTREAM','http://127.0.0.1:8081'))
-    args=parser.parse_args();server=NumbersHTTPServer((args.host,args.port),Proxy)
+    args=parser.parse_args();raise_open_file_limit()
+    server=NumbersHTTPServer((args.host,args.port),Proxy)
     server.upstream=urlsplit(args.upstream);server.daemon_threads=True
     try:server.serve_forever()
     except KeyboardInterrupt:pass

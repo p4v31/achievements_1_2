@@ -3,6 +3,7 @@ import argparse
 import json
 import logging
 import os
+import resource
 import sys
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,6 +21,13 @@ def init_database():
 
 def process(number, request_id):
     return repository.process(number, request_id)
+
+def raise_open_file_limit(target=65536):
+    # Containers start with a soft limit of 1024 open files, and every request here
+    # holds one of them until the database queue has processed it.
+    soft,hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    want = target if hard==resource.RLIM_INFINITY else min(hard,target)
+    if soft<want: resource.setrlimit(resource.RLIMIT_NOFILE,(want,hard))
 
 def unique_object(pairs):
     obj = {}
@@ -87,6 +95,7 @@ if __name__=='__main__':
     # The default logging stream is stderr; the assignment requires stdout.
     logging.basicConfig(stream=sys.stdout,level=logging.INFO,format='%(message)s',force=True)
     if args.init_db: init_database()
+    raise_open_file_limit()
     server=NumbersHTTPServer((args.host,args.port),Handler);server.daemon_threads=True
     server.max_number=args.max_number
     try: server.serve_forever()
