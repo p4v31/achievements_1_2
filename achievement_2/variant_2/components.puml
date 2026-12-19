@@ -15,7 +15,7 @@ artifact "stdout\nошибки + request_id" as L
 C <--> W : HTTP POST /increment\nJSON-запрос / JSON-ответ
 W <--> A : HTTP\nпересылка запроса / ответа
 A --> R : обработать n
-R <--> D : TCP / SQL\nпул из 4 соединений\nодин запрос, без блокировок
+R <--> D : TCP / SQL\nпул из 4 соединений\nбез блокировок
 A --> L : DUPLICATE_NUMBER\nPREDECESSOR_OF_PROCESSED
 note bottom of D
 number_state: первый исход числа

@@ -21,9 +21,15 @@ alt неверный ввод
 else корректный ввод
  A -> R : process(n, request_id)
  R -> R : взять соединение из пула\nдо 4 запросов одновременно
- R -> D : один запрос:\nINSERT number_state\nON CONFLICT (number)\nDO NOTHING, RETURNING accepted\nи INSERT request_history
- note right of D : Первичный ключ пропускает\nтолько первый запрос с числом
- R -> R : исход из RETURNING: OK,\nPREDECESSOR_OF_PROCESSED\nили DUPLICATE_NUMBER
+ R -> D : SELECT: записано ли число n
+ alt записано: таблица только читается
+  R -> D : INSERT request_history\nс DUPLICATE_NUMBER
+  R -> R : DUPLICATE_NUMBER
+ else числа ещё нет
+  R -> D : один запрос:\nINSERT number_state\nON CONFLICT (number)\nDO NOTHING, RETURNING accepted\nи INSERT request_history
+  note right of D : Первичный ключ пропускает\nтолько первый запрос с числом
+  R -> R : исход из RETURNING: OK,\nPREDECESSOR_OF_PROCESSED\nили DUPLICATE_NUMBER
+ end
  R -> D : COMMIT
  R --> A : исход
  alt OK

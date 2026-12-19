@@ -1,9 +1,10 @@
 """PostgreSQL repository: first outcome per input and append-only request history.
 
-Requests run on a small pool of connections, several at a time, and no lock is
-taken: one statement both checks the number and records the request. With two
-requests for the same number the primary key lets the first insert through and
-skips the other, which reads no outcome and is answered as a duplicate.
+Requests run on a small pool of connections, several at a time, and the application
+locks nothing. A number that is already recorded is only read about. A new number
+is checked and recorded by one statement: with two requests for the same number the
+primary key lets the first insert through and skips the other, which reads no
+outcome and is answered as a duplicate.
 """
 import os
 import queue
@@ -135,12 +136,22 @@ class NumberRepository:
             self.health_lock.release()
 
     def process(self, number, request_id):
-        # One statement decides and records the request, so no other request can
-        # come in between the check and the write. With the same number arriving
-        # twice, the primary key lets the first insert through and skips the
-        # other, which then has no row to read its outcome from.
+        # A recorded number is only read about: nothing is written to number_state
+        # for it and no write lock is taken on the table. A new number is checked
+        # and recorded by one statement, so no other request can come in between
+        # the two. With the same new number arriving twice, the primary key lets
+        # the first insert through and skips the other, which then has no row to
+        # read its outcome from.
         def work(conn):
             cur=conn.cursor()
+            cur.execute('SELECT 1 FROM number_state WHERE number=%s',(number,))
+            if cur.fetchone() is not None:
+                cur.execute(
+                    "INSERT INTO request_history(request_id,number,outcome) VALUES(%s,%s,'DUPLICATE_NUMBER')",
+                    (request_id,number),
+                )
+                conn.commit()
+                return 'DUPLICATE_NUMBER'
             cur.execute(
                 """
                 WITH first_request AS (

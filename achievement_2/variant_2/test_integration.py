@@ -98,6 +98,18 @@ class Integration(unittest.TestCase):
             self.assertEqual(sum(status==409 for status,_ in results),19)
         self.assertEqual(S.sql('SELECT count(*) FROM processed_numbers')[0][0],4)
         self.assertEqual(S.sql('SELECT count(*) FROM request_history')[0][0],80)
+    def test_duplicate_only_reads_number_state(self):
+        # SHARE mode blocks every write to the table and lets reads through, so a
+        # duplicate must still be answered while someone holds it.
+        S.request(11)
+        blocker=pg8000.dbapi.connect(host='127.0.0.1',port=S.port,user='student',database='postgres')
+        try:
+            blocker.cursor().execute('LOCK TABLE number_state IN SHARE MODE')
+            started=time.monotonic()
+            self.assertEqual(S.request(11)[1]['error'],'DUPLICATE_NUMBER')
+            self.assertLess(time.monotonic()-started,10)
+            self.assertEqual(S.sql('SELECT count(*) FROM request_history')[0][0],2)
+        finally:blocker.rollback();blocker.close()
     def test_neighbor_concurrency(self):
         for base in range(100,120,2):
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
