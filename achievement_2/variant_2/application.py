@@ -14,7 +14,7 @@ class NumbersHTTPServer(ThreadingHTTPServer):
     request_queue_size = 1024
 
 MAX_BODY = 4096
-# Requests queue for the shared database connection; wait longer than that queue.
+# Requests wait for a connection of the database pool; wait longer than that queue.
 SOCKET_TIMEOUT = 65
 def init_database():
     repository.initialize()

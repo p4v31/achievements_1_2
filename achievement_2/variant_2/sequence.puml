@@ -20,21 +20,11 @@ alt неверный ввод
  A --> W : 400 + error
 else корректный ввод
  A -> R : process(n, request_id)
- R -> D : BEGIN: READ COMMITTED\nSELECT guard FOR UPDATE
- note right of D : Все писатели получают\nодну блокировку до чтения
- R -> D : проверить number_state[n]
- alt n уже поступало
-  R -> R : DUPLICATE_NUMBER
- else n поступило впервые
-  R -> D : проверить accepted для n+1
-  alt n+1 успешно обработано
-   R -> R : PREDECESSOR_OF_PROCESSED
-  else n+1 не обработано успешно
-   R -> R : OK
-  end
-  R -> D : INSERT number_state(n, accepted)
- end
- R -> D : INSERT request_history\nCOMMIT
+ R -> R : взять соединение из пула\nдо 4 запросов одновременно
+ R -> D : один запрос:\nINSERT number_state\nON CONFLICT (number)\nDO NOTHING, RETURNING accepted\nи INSERT request_history
+ note right of D : Первичный ключ пропускает\nтолько первый запрос с числом
+ R -> R : исход из RETURNING: OK,\nPREDECESSOR_OF_PROCESSED\nили DUPLICATE_NUMBER
+ R -> D : COMMIT
  R --> A : исход
  alt OK
   A --> W : 200, result = n+1

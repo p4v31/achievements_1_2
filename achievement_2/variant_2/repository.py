@@ -1,20 +1,17 @@
 """PostgreSQL repository: first outcome per input and append-only request history.
 
-Every request is served through one shared PostgreSQL connection. A lock hands
-that connection to one request at a time, so transactions never overlap and the
-database never sees more than one client per application process. The guard row
-is still locked FOR UPDATE, so independent application processes serialize too.
+Requests run on a small pool of connections, several at a time, and no lock is
+taken: one statement both checks the number and records the request. With two
+requests for the same number the primary key lets the first insert through and
+skips the other, which reads no outcome and is answered as a duplicate.
 """
 import os
+import queue
 import threading
 
 import pg8000.dbapi
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS processing_guard(
-    id integer PRIMARY KEY CHECK(id=1)
-);
-INSERT INTO processing_guard VALUES(1) ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS number_state(
     number bigint PRIMARY KEY CHECK(number>=0),
     accepted boolean NOT NULL
@@ -32,13 +29,17 @@ CREATE OR REPLACE VIEW processed_numbers AS
 """
 
 CONNECT_TIMEOUT=5
-# Longest wait for the shared connection while a burst is being processed.
+# Longest wait for a free connection of the pool while a burst is being processed.
 QUEUE_TIMEOUT=60
+# Requests processed at the same time; every thread holds one connection.
+POOL_SIZE=max(1,int(os.getenv('DB_POOL_SIZE','4')))
 
 
 class NumberRepository:
     def __init__(self):
-        self.lock=threading.Lock();self.conn=None;self.health_lock=threading.Lock()
+        # Idle connections; requests wait for one in the order they arrived.
+        self.free=queue.Queue();self.created=0;self.create_lock=threading.Lock()
+        self.health_lock=threading.Lock()
 
     def connect(self):
         conn=pg8000.dbapi.connect(
@@ -55,28 +56,56 @@ class NumberRepository:
         conn.commit()
         return conn
 
-    def run(self,work):
-        """Run one transaction on the shared connection, one caller at a time."""
-        if not self.lock.acquire(timeout=QUEUE_TIMEOUT):
-            raise TimeoutError('Database queue did not drain in time')
+    def acquire(self):
+        """An idle connection, a new one, or a wait for the next one released."""
+        try:return self.free.get_nowait()
+        except queue.Empty:pass
+        # Connections are opened one at a time and never more than POOL_SIZE.
+        if not self.create_lock.acquire(timeout=QUEUE_TIMEOUT):
+            raise TimeoutError('Database pool is busy')
         try:
-            if self.conn is None:self.conn=self.connect()
-            return work(self.conn)
-        except Exception:
-            # The failed transaction is rolled back and the shared connection
-            # dropped; the next request opens a fresh one.
-            self.close()
-            raise
+            if self.created<POOL_SIZE:
+                self.created+=1
+                try:return self.connect()
+                except Exception:
+                    self.created-=1
+                    raise
         finally:
-            self.lock.release()
+            self.create_lock.release()
+        try:return self.free.get(timeout=QUEUE_TIMEOUT)
+        except queue.Empty:raise TimeoutError('No free database connection in time')
 
-    def close(self):
-        if self.conn is not None:
-            try:self.conn.rollback()
-            except Exception:pass
-            try:self.conn.close()
-            except Exception:pass
-            self.conn=None
+    def discard(self,conn):
+        with self.create_lock:self.created-=1
+        try:conn.rollback()
+        except Exception:pass
+        try:conn.close()
+        except Exception:pass
+
+    def drain(self):
+        """Drop the idle connections; the one that just broke was idle too."""
+        while True:
+            try:conn=self.free.get_nowait()
+            except queue.Empty:break
+            self.discard(conn)
+
+    def run(self,work):
+        """Run one transaction on a connection of the pool."""
+        for attempt in (1,2):
+            conn=self.acquire();keep=False
+            try:
+                result=work(conn);keep=True
+                return result
+            except Exception as exc:
+                if attempt>1 or not isinstance(exc,(pg8000.dbapi.InterfaceError,OSError)):raise
+                # The connection broke, most likely together with the other idle
+                # ones (a database restart): drop them and try once more on a new one.
+                self.drain()
+            finally:
+                # The failed transaction is rolled back and its connection
+                # dropped; the next request opens a fresh one.
+                if keep:self.free.put(conn)
+                else:self.discard(conn)
 
     def initialize(self):
         def work(conn):
@@ -96,9 +125,6 @@ class NumberRepository:
         try:
             conn=self.connect()
             cur=conn.cursor()
-            cur.execute('SELECT id FROM processing_guard WHERE id=1')
-            if cur.fetchone() is None:
-                raise RuntimeError('Missing processing guard')
             cur.execute('SELECT number FROM number_state LIMIT 0')
             cur.execute('SELECT request_id FROM request_history LIMIT 0')
             conn.commit()
@@ -109,35 +135,30 @@ class NumberRepository:
             self.health_lock.release()
 
     def process(self, number, request_id):
+        # One statement decides and records the request, so no other request can
+        # come in between the check and the write. With the same number arriving
+        # twice, the primary key lets the first insert through and skips the
+        # other, which then has no row to read its outcome from.
         def work(conn):
             cur=conn.cursor()
-            cur.execute('SELECT id FROM processing_guard WHERE id=1 FOR UPDATE')
-            if cur.fetchone() is None:
-                raise RuntimeError('Missing processing guard')
-            cur.execute(
-                'SELECT number,accepted FROM number_state WHERE number IN (%s,%s)',
-                (number, number + 1),
-            )
-            state=dict(cur.fetchall())
-            if number in state:
-                outcome='DUPLICATE_NUMBER';accepted=False
-            else:
-                accepted=not state.get(number + 1, False)
-                outcome='OK' if accepted else 'PREDECESSOR_OF_PROCESSED'
-            # One statement records the request and, for a first occurrence,
-            # the number's state.
             cur.execute(
                 """
                 WITH first_request AS (
                     INSERT INTO number_state(number,accepted)
-                    SELECT %s,%s
-                    WHERE NOT EXISTS(SELECT 1 FROM number_state WHERE number=%s)
+                    VALUES(%s,NOT EXISTS(SELECT 1 FROM number_state WHERE number=%s AND accepted))
+                    ON CONFLICT(number) DO NOTHING
+                    RETURNING accepted
                 )
                 INSERT INTO request_history(request_id,number,outcome)
-                VALUES(%s,%s,%s)
+                SELECT %s,%s,COALESCE(
+                    (SELECT CASE WHEN accepted THEN 'OK' ELSE 'PREDECESSOR_OF_PROCESSED' END
+                     FROM first_request),
+                    'DUPLICATE_NUMBER')
+                RETURNING outcome
                 """,
-                (number, accepted, number, request_id, number, outcome),
+                (number, number + 1, request_id, number),
             )
+            outcome=cur.fetchone()[0]
             conn.commit()
             return outcome
         return self.run(work)

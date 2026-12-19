@@ -15,11 +15,12 @@ artifact "stdout\nошибки + request_id" as L
 C <--> W : HTTP POST /increment\nJSON-запрос / JSON-ответ
 W <--> A : HTTP\nпересылка запроса / ответа
 A --> R : обработать n
-R <--> D : TCP / SQL\nтранзакция + FOR UPDATE
+R <--> D : TCP / SQL\nпул из 4 соединений\nодин запрос, без блокировок
 A --> L : DUPLICATE_NUMBER\nPREDECESSOR_OF_PROCESSED
 note bottom of D
 number_state: первый исход числа
 request_history: корректные обращения
-processing_guard: блокировка писателей
+первичный ключ number:
+одно число — одна вставка
 end note
 @enduml

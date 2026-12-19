@@ -68,6 +68,8 @@ spec:
                 secretKeyRef:
                   name: achievement-2-db
                   key: password
+            - name: DB_POOL_SIZE
+              value: "4"
       volumes:
         - name: database
           hostPath:
